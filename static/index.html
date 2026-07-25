@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page Pulse — instant on-page audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #16181c;
+    --paper: #f6f4ef;
+    --panel: #ffffff;
+    --line: #e3e0d8;
+    --muted: #767b82;
+    --accent: #1f6f5c;
+    --accent-soft: #dde9e4;
+    --warn: #b3502e;
+    --warn-soft: #f3ded2;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .display {
+    font-family: "Space Grotesk", -apple-system, sans-serif;
+  }
+
+  .mono {
+    font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    font-feature-settings: "tnum";
+  }
+
+  /* ---------- header + signature pulse line ---------- */
+  header {
+    padding: 56px 24px 8px;
+    text-align: center;
+  }
+  header h1 {
+    font-family: "Space Grotesk", sans-serif;
+    font-weight: 700;
+    font-size: 2.1rem;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+  header p {
+    color: var(--muted);
+    margin: 0 0 20px;
+    font-size: 1rem;
+  }
+
+  .pulse-wrap {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+    height: 34px;
+  }
+  .pulse-wrap svg { width: 100%; height: 100%; display: block; }
+  .pulse-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 300;
+    stroke-dashoffset: 300;
+    animation: draw-pulse 1.4s cubic-bezier(.4,0,.2,1) 0.15s forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse-line { animation: none; stroke-dashoffset: 0; }
+  }
+  @keyframes draw-pulse {
+    to { stroke-dashoffset: 0; }
+  }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+  }
+
+  form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 14px 16px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-family: "IBM Plex Mono", monospace;
+    background: var(--panel);
+    color: var(--ink);
+  }
+  input[type="text"]::placeholder { color: #a3a7ad; }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  button {
+    padding: 14px 24px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: white;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  button:hover { background: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  #status {
+    min-height: 22px;
+    margin-bottom: 12px;
+    font-size: 0.88rem;
+    font-family: "IBM Plex Mono", monospace;
+  }
+  #status.error { color: var(--warn); }
+  #status.loading { color: var(--muted); }
+  #status.loading::after {
+    content: "";
+    display: inline-block;
+    width: 6px; height: 6px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: blink 1s ease-in-out infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink { 50% { opacity: 0.2; } }
+
+  /* ---------- report panel ---------- */
+  .report {
+    display: none;
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    overflow: hidden;
+  }
+  .report.visible {
+    display: block;
+    animation: rise 0.35s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .report.visible { animation: none; }
+  }
+
+  .report-head {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+    word-break: break-all;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--line);
+  }
+  .cell {
+    background: var(--panel);
+    padding: 18px 24px;
+    border-left: 3px solid transparent;
+  }
+  .cell.flagged { border-left-color: var(--warn); }
+  .cell .label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .cell .value {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+  .cell .value.text {
+    font-family: -apple-system, sans-serif;
+    font-size: 1.02rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .cell.wide { grid-column: 1 / -1; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .badge.ok { background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+  footer {
+    text-align: center;
+    padding: 22px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    font-family: "IBM Plex Mono", monospace;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class="display">Page Pulse</h1>
+  <p>Paste a URL. Get a quick read on its on-page health.</p>
+  <div class="pulse-wrap" aria-hidden="true">
+    <svg viewBox="0 0 360 34" preserveAspectRatio="none">
+      <path class="pulse-line" d="M0,17 L120,17 L136,4 L152,30 L168,17 L360,17" />
+    </svg>
+  </div>
+</header>
+
+<main>
+  <form id="audit-form">
+    <input
+      type="text"
+      id="url-input"
+      placeholder="https://example.com"
+      autocomplete="off"
+      autofocus
+    />
+    <button type="submit" id="submit-btn">Audit</button>
+  </form>
+
+  <div id="status"></div>
+
+  <div class="report" id="report">
+    <div class="report-head" id="report-url"></div>
+    <div class="grid">
+      <div class="cell">
+        <div class="label">HTTP Status</div>
+        <div class="value" id="f-status"></div>
+      </div>
+      <div class="cell">
+        <div class="label">Response Time</div>
+        <div class="value" id="f-time"></div>
+      </div>
+      <div class="cell wide">
+        <div class="label">Title</div>
+        <div class="value text" id="f-title"></div>
+      </div>
+      <div class="cell wide">
+        <div class="label">Meta Description</div>
+        <div class="value text" id="f-meta"></div>
+      </div>
+      <div class="cell" id="f-h1-cell">
+        <div class="label">H1 Count</div>
+        <div class="value" id="f-h1"></div>
+      </div>
+      <div class="cell">
+        <div class="label">Word Count</div>
+        <div class="value" id="f-words"></div>
+      </div>
+      <div class="cell wide">
+        <div class="label">Images Missing Alt Text</div>
+        <div class="value" id="f-alt"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Built for Digital Heroes Training Task —
+  <a href="https://digitalheroesco.com" target="_blank" rel="noopener">digitalheroesco.com</a>
+</footer>
+
+<script>
+const form = document.getElementById("audit-form");
+const input = document.getElementById("url-input");
+const btn = document.getElementById("submit-btn");
+const statusEl = document.getElementById("status");
+const report = document.getElementById("report");
+
+// Same-origin by default (frontend and API are served by the same app).
+// Override by setting window.PAGE_PULSE_API before this script runs.
+const API_BASE = window.PAGE_PULSE_API || "";
+
+function setStatus(message, kind) {
+  statusEl.textContent = message || "";
+  statusEl.className = kind || "";
+}
+
+function renderReport(data) {
+  document.getElementById("report-url").textContent = data.url;
+  document.getElementById("f-status").innerHTML =
+    `<span class="badge ${data.status_code < 400 ? "ok" : "warn"}">${data.status_code}</span>`;
+  document.getElementById("f-time").textContent = `${data.response_time_ms} ms`;
+  document.getElementById("f-title").textContent = data.title || "— none found —";
+  document.getElementById("f-meta").textContent = data.meta_description || "— none found —";
+  document.getElementById("f-words").textContent = data.word_count.toLocaleString();
+
+  const h1Cell = document.getElementById("f-h1-cell");
+  const h1El = document.getElementById("f-h1");
+  h1El.textContent = data.h1_count;
+  h1Cell.classList.toggle("flagged", data.h1_count !== 1);
+
+  const altEl = document.getElementById("f-alt");
+  if (data.total_images === 0) {
+    altEl.innerHTML = `<span class="badge ok">No images on page</span>`;
+  } else if (data.images_missing_alt === 0) {
+    altEl.innerHTML = `<span class="badge ok">0 of ${data.total_images}</span>`;
+  } else {
+    altEl.innerHTML = `<span class="badge warn">${data.images_missing_alt} of ${data.total_images}</span>`;
+  }
+
+  report.classList.remove("visible");
+  void report.offsetWidth; // restart the reveal animation on repeat audits
+  report.classList.add("visible");
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = input.value.trim();
+  if (!url) return;
+
+  btn.disabled = true;
+  report.classList.remove("visible");
+  setStatus("Auditing…", "loading");
+
+  try {
+    const res = await fetch(`${API_BASE}/api/audit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setStatus(data.detail || "Something went wrong.", "error");
+      return;
+    }
+
+    setStatus("", "");
+    renderReport(data);
+  } catch (err) {
+    setStatus("Couldn't reach the audit service. Is it running?", "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
